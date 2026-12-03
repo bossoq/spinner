@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte'
+  import { onDestroy, onMount } from 'svelte'
   import { fade } from 'svelte/transition'
   import { entries, winnerEntries } from '#lib/store.ts'
 
@@ -7,11 +7,14 @@
   let spinStart = 0
   let lastFrame = 0
   let angleCurrent = $state(0)
-  let isStart = $state(false)
+  // idle: slow continuous rotation; spinning: a spin is running; stopped: showing the winner
+  let mode: 'idle' | 'spinning' | 'stopped' = 'idle'
   let isFinished = $state(false)
   let currentSegment = $state('')
   let winnerIndex = -1
-  // Peak speed in degrees per millisecond, re-rolled on every spin
+  // Idle rotation: one turn every 5 seconds, in degrees per millisecond
+  const idleSpeed = 360 / 5000
+  // Peak spin speed in degrees per millisecond, re-rolled on every spin
   let maxSpeed = 0
   const upTime = $derived(Math.min($entries.length * 100, 10 * 100))
   const downTime = $derived(Math.min($entries.length * 1000, 10 * 1000))
@@ -39,59 +42,82 @@
     frameHandle = null
   }
 
-  const spin = () => {
-    if (frameHandle !== null || $entries.length === 0) return
-    isStart = true
-    isFinished = false
-    maxSpeed = 9 / (Math.random() * 10 + 20)
-    spinStart = lastFrame = performance.now()
-    angleCurrent = Math.random() * 360
+  const startAnimation = () => {
+    if (frameHandle !== null) return
+    lastFrame = performance.now()
     frameHandle = requestAnimationFrame(onFrame)
   }
 
+  const spin = () => {
+    if (mode === 'spinning' || $entries.length === 0) return
+    mode = 'spinning'
+    isFinished = false
+    maxSpeed = 9 / (Math.random() * 10 + 20)
+    // Start from wherever the wheel is now; no jump
+    spinStart = performance.now()
+    startAnimation()
+  }
+
+  // Speed of a running spin: eases up from the idle speed, then slows to a stop
+  const spinSpeed = (duration: number) => {
+    if (duration < upTime) {
+      return idleSpeed + (maxSpeed - idleSpeed) * Math.sin(((duration / upTime) * Math.PI) / 2)
+    }
+    const progress = duration / downTime
+    return Math.max(maxSpeed * Math.sin(((progress + 1) * Math.PI) / 2), 0)
+  }
+
   const onFrame = (now: number) => {
-    const duration = now - spinStart
     // Cap the step so a backgrounded tab doesn't jump the wheel in one go
     const elapsed = Math.min(now - lastFrame, 100)
     lastFrame = now
-    let speed: number
-    let finished = false
-    if (duration < upTime) {
-      speed = maxSpeed * Math.sin(((duration / upTime) * Math.PI) / 2)
-    } else {
-      const progress = duration / downTime
-      speed = maxSpeed * Math.sin(((progress + 1) * Math.PI) / 2)
-      if (progress >= 1) finished = true
-    }
+    frameHandle = null
 
-    angleCurrent = (angleCurrent + Math.max(speed, 0) * elapsed) % 360
-    if (!finished) {
+    if (mode === 'idle') {
+      angleCurrent = (angleCurrent + idleSpeed * elapsed) % 360
       frameHandle = requestAnimationFrame(onFrame)
       return
     }
-    frameHandle = null
-    if ($entries.length === 0) {
-      handleClose()
+    if (mode !== 'spinning') return
+
+    const duration = now - spinStart
+    angleCurrent = (angleCurrent + spinSpeed(duration) * elapsed) % 360
+    if (duration < downTime) {
+      frameHandle = requestAnimationFrame(onFrame)
       return
     }
+
+    if ($entries.length === 0) {
+      resumeIdle()
+      return
+    }
+    mode = 'stopped'
     winnerIndex = Math.floor(((450 - angleCurrent) % 360) / (360 / $entries.length))
     currentSegment = $entries[winnerIndex]
     isFinished = true
     winnerEntries.set([currentSegment, ...$winnerEntries])
   }
 
-  const handleClose = () => {
-    stopAnimation()
-    isStart = false
+  // Close / Remove: keep the current angle and carry on rotating slowly from there
+  const resumeIdle = () => {
+    mode = 'idle'
     isFinished = false
-    angleCurrent = 0
+    startAnimation()
+  }
+
+  // Both ignore clicks on a popup that is still fading out after a new spin started
+  const handleClose = () => {
+    if (mode !== 'stopped') return
+    resumeIdle()
   }
 
   const handleRemove = () => {
+    if (mode !== 'stopped') return
     entries.set($entries.filter((_, index) => index !== winnerIndex))
-    handleClose()
+    resumeIdle()
   }
 
+  onMount(startAnimation)
   onDestroy(stopAnimation)
 </script>
 
@@ -123,10 +149,7 @@
   ></div>
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the SPIN control above is the keyboard-accessible way to spin) -->
   <div
-    class={[
-      !isStart && 'animate-spin-slow',
-      'w-[18rem] md:w-[24rem] lg:w-[28rem] xl:w-[32rem] 2xl:w-[48rem] aspect-square absolute overflow-hidden cursor-pointer'
-    ]}
+    class="w-[18rem] md:w-[24rem] lg:w-[28rem] xl:w-[32rem] 2xl:w-[48rem] aspect-square absolute overflow-hidden cursor-pointer"
     style="transform: rotate({angleCurrent}deg);"
     onclick={spin}
   >
