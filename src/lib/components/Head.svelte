@@ -1,9 +1,18 @@
 <script lang="ts">
-  export let title: string
-  export let description: string
-  export let url: string
-  export let imageUrl: string
-  export let gtagId: string
+  let {
+    title,
+    description,
+    url,
+    imageUrl,
+    gtagId
+  }: { title: string; description: string; url: string; imageUrl?: string; gtagId?: string } =
+    $props()
+
+  // Inline script for Google Analytics, with the measurement ID filled in.
+  const gtagScript = $derived(
+    `<script>window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());gtag('config', ${JSON.stringify(gtagId)});</` +
+      'script>'
+  )
 </script>
 
 <svelte:head>
@@ -11,7 +20,6 @@
 
   <meta name="title" content={title} />
   <meta name="description" content={description} />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta property="og:url" content={url} />
   <meta property="og:type" content="website" />
   <meta property="og:title" content={title} />
@@ -27,13 +35,7 @@
   {#if gtagId}
     <!-- Global site tag (gtag.js) - Google Analytics -->
     <script async src="https://www.googletagmanager.com/gtag/js?id={gtagId}"></script>
-    <script>
-      window.dataLayer = window.dataLayer || []
-      function gtag() {
-        dataLayer.push(arguments)
-      }
-      gtag('js', new Date())
-      gtag('config', { gtagId })
-    </script>
+    <!-- eslint-disable-next-line svelte/no-at-html-tags -- static script with a JSON-encoded constant -->
+    {@html gtagScript}
   {/if}
 </svelte:head>

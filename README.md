@@ -4,6 +4,7 @@ Build a web app with Sveltekit, quickly.
 
 ## Setup
 
+- Requires Node.js 26 (see `.nvmrc`); deploys to Vercel via `@sveltejs/adapter-vercel`
 - Clone/fork this repository
 - `yarn` or `npm install`
 - `yarn dev` or `npm run dev`

@@ -1,20 +1,28 @@
 <script lang="ts">
   // Based on code from https://stackoverflow.com/questions/59629947/how-do-i-load-an-external-js-library-in-svelte-sapper
-  import { onMount, createEventDispatcher } from 'svelte'
-  const dispatch = createEventDispatcher()
-  export let src: string
-  export let libraryDetectionObject: string
+  import { onMount } from 'svelte'
+
+  let {
+    src,
+    libraryDetectionObject,
+    onload,
+    onerror
+  }: {
+    src: string
+    libraryDetectionObject: string
+    onload?: () => void
+    onerror?: () => void
+  } = $props()
+
   let script: HTMLScriptElement
+
   onMount(() => {
-    if (libraryDetectionObject && window && typeof window[libraryDetectionObject] !== 'undefined') {
-      return dispatch('load')
+    if (libraryDetectionObject && libraryDetectionObject in window) {
+      onload?.()
+      return
     }
-    script.addEventListener('load', () => {
-      dispatch('load')
-    })
-    script.addEventListener('error', (event) => {
-      dispatch('error')
-    })
+    script.addEventListener('load', () => onload?.())
+    script.addEventListener('error', () => onerror?.())
   })
 </script>
 

@@ -1,8 +1,7 @@
 <script lang="ts">
   import LibLoader from './LibLoader.svelte'
 
-  export let name: string
-  export let label = 'Buy me Coffee'
+  let { name, label = 'Buy me Coffee' }: { name: string; label?: string } = $props()
 
   const loadKofiWidget = () => {
     window.kofiWidgetOverlay?.draw(
@@ -22,7 +21,7 @@
   <div id="kofiContainer" class="web-only">{label}</div>
 
   <LibLoader
-    on:load={loadKofiWidget}
+    onload={loadKofiWidget}
     src="https://storage.ko-fi.com/cdn/scripts/overlay-widget.js"
     libraryDetectionObject="kofiWidgetOverlay"
   />

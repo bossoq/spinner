@@ -1,14 +1,22 @@
-export const clickOutside = (node: HTMLElement & CustomEventInit) => {
-  const handleClick = (e: CustomEvent) => {
-    const elem = e.target as HTMLElement
+import type { Action } from 'svelte/action'
+
+/** Calls `handler` when a click lands outside the element. */
+export const clickOutside: Action<HTMLElement, (event: MouseEvent) => void> = (node, handler) => {
+  let callback = handler
+
+  const handleClick = (e: MouseEvent) => {
+    const elem = e.target as Node
     if (node && !node.contains(elem) && !e.defaultPrevented) {
-      node.dispatchEvent(new CustomEvent('click_outside', node))
+      callback?.(e)
     }
   }
 
   document.addEventListener('click', handleClick, true)
 
   return {
+    update(newHandler) {
+      callback = newHandler
+    },
     destroy() {
       document.removeEventListener('click', handleClick, true)
     }
