@@ -10,7 +10,10 @@ interface Storage {
 
 const defaultEntries = ['David', 'John', 'Paul', 'George', 'Ringo', 'Mick']
 const storage: Storage = browser ? JSON.parse(window.localStorage['prefs'] || '{}') || {} : {}
-storage.darkTheme = browser ? window.matchMedia('(prefers-color-scheme: dark)').matches : false
+// Use the saved choice; fall back to the system setting only when nothing is saved
+if (typeof storage.darkTheme !== 'boolean') {
+  storage.darkTheme = browser ? window.matchMedia('(prefers-color-scheme: dark)').matches : false
+}
 if (storage.entries) {
   if (Array.isArray(storage.entries)) {
     storage.entries = {
