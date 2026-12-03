@@ -43,6 +43,22 @@
               <hr class="my-2" />
               <div class="mt-2">
                 <h3 class="text-base font-medium underline">Changelog</h3>
+                <h4 class="text-sm font-medium text-left mt-2">v0.6.0</h4>
+                <div class="flex flex-col mt-1 w-full justify-between text-left">
+                  <p class="text-sm text-gray-500 dark:text-white">Fresh & fixed! 🛠️</p>
+                  <div class="text-sm text-gray-500 dark:text-white">
+                    <ul class="list-disc pl-4">
+                      <li>Upgraded to the latest SvelteKit, Svelte & Tailwind</li>
+                      <li>Smoother wheel animation</li>
+                      <li>Your light / dark mode choice is now remembered</li>
+                      <li>Empty lists show a hint instead of spinning to a blank winner</li>
+                      <li>Fixed a crash when adding a list after deleting one</li>
+                      <li>Blank lines no longer become empty slices</li>
+                      <li>"Remove" now removes the slice that actually won</li>
+                      <li>Share to X instead of Twitter</li>
+                    </ul>
+                  </div>
+                </div>
                 <h4 class="text-sm font-medium text-left mt-2">v0.5.0</h4>
                 <div class="flex flex-col mt-1 w-full justify-between text-left">
                   <p class="text-sm text-gray-500 dark:text-white">More Features! 👏🏻</p>
