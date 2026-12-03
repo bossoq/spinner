@@ -1,8 +1,8 @@
 <script lang="ts">
   import { fade } from 'svelte/transition'
-  import { modalViewed } from '$lib/store'
-  import { clickOutside } from '$lib/clickOutside'
-  import { handleModalClass } from '$lib/handleModal'
+  import { modalViewed } from '#lib/store.ts'
+  import { clickOutside } from '#lib/clickOutside.ts'
+  import { handleModalClass } from '#lib/handleModal.ts'
 </script>
 
 <div
@@ -15,21 +15,22 @@
   <div
     class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0"
   >
-    <div class="fixed inset-0 bg-gray-500 bg-opacity-75" aria-hidden="true">
-      <span class="hidden sm:inline-block sm:align-middle h-1/2 sm:h-screen" aria-hidden="true"
-        >&#8203;</span
-      >
+    <div class="fixed inset-0 bg-gray-500/75">
+      <span class="hidden sm:inline-block sm:align-middle h-1/2 sm:h-screen" aria-hidden="true">
+        &#8203;
+      </span>
       <div
-        class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full"
-        use:clickOutside
-        on:click_outside={(e) => handleModalClass(e, $modalViewed, true)}
+        class="relative inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full"
+        use:clickOutside={(e: MouseEvent) => handleModalClass(e, $modalViewed, true)}
       >
-        <p
-          class="absolute my-2 mx-3 sm:my-3 sm:mx-4 right-0 top-0 cursor-pointer text-black dark:text-white"
-          on:click={(e) => handleModalClass(e, $modalViewed)}
+        <button
+          type="button"
+          aria-label="Close"
+          class="absolute my-2 mx-3 sm:my-3 sm:mx-4 right-0 top-0 text-black dark:text-white"
+          onclick={(e: MouseEvent) => handleModalClass(e, $modalViewed)}
         >
           x
-        </p>
+        </button>
         <div class="bg-white px-4 pt-2 pb-4 sm:pt-5 sm:p-6 sm:pb-4 dark:bg-slate-800">
           <div class="sm:flex sm:items-start">
             <div class="w-full mt-3 text-center sm:mt-0 sm:mx-4 sm:text-left dark:text-white">

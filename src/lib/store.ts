@@ -2,13 +2,15 @@ import { browser } from '$app/env'
 import { writable } from 'svelte/store'
 import type { Writable } from 'svelte/store'
 
+interface Storage {
+  darkTheme?: boolean
+  entries?: Record<string, string[]>
+  lastSelected?: string
+}
+
 const defaultEntries = ['David', 'John', 'Paul', 'George', 'Ringo', 'Mick']
-const storage = browser ? JSON.parse(window.localStorage['prefs'] || '{}') || {} : {}
-storage.darkTheme = browser
-  ? window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? true
-    : false
-  : false
+const storage: Storage = browser ? JSON.parse(window.localStorage['prefs'] || '{}') || {} : {}
+storage.darkTheme = browser ? window.matchMedia('(prefers-color-scheme: dark)').matches : false
 if (storage.entries) {
   if (Array.isArray(storage.entries)) {
     storage.entries = {
@@ -46,19 +48,18 @@ entries.subscribe((value) => {
 })
 lastSelected.subscribe((value) => {
   storage.lastSelected = value
-  entries.set(storage.entries ? storage.entries[value] ?? [] : defaultEntries)
+  entries.set(storage.entries ? (storage.entries[value] ?? []) : defaultEntries)
   storeSettings()
 })
 names.subscribe((value) => {
-  if (value.length > Object.keys(storage.entries).length ?? 0) {
+  const current = storage.entries ?? {}
+  const currentCount = Object.keys(current).length
+  if (value.length > currentCount) {
     lastSelected.set(value[value.length - 1])
-  } else if (value.length < Object.keys(storage.entries).length ?? 0) {
-    storage.entries = Object.keys(storage.entries)
-      .filter((key) => value.includes(key))
-      .reduce((obj, key) => {
-        obj[key] = storage.entries[key]
-        return obj
-      }, {})
+  } else if (value.length < currentCount) {
+    storage.entries = Object.fromEntries(
+      Object.entries(current).filter(([key]) => value.includes(key))
+    )
     if (value.length === 0) {
       storage.entries = { default: defaultEntries }
       lastSelected.set('default')
@@ -69,7 +70,7 @@ names.subscribe((value) => {
   }
 })
 nameChange.subscribe((value) => {
-  if (value.length === 0) return
+  if (value.length === 0 || !storage.entries) return
   storage.entries[value[1]] = storage.entries[value[0]]
   delete storage.entries[value[0]]
   names.set(Object.keys(storage.entries))

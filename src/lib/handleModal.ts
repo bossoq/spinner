@@ -1,4 +1,4 @@
-import { modalViewed, wheelModalViewed } from '$lib/store'
+import { modalViewed, wheelModalViewed } from '#lib/store.ts'
 
 export const handleModalClass = (e: Event, mViewed: boolean, disabled = false) => {
   e.preventDefault()

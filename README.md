@@ -4,6 +4,7 @@ Build a web app with Sveltekit, quickly.
 
 ## Setup
 
+- Requires Node.js 22.17 or newer
 - Clone/fork this repository
 - `yarn` or `npm install`
 - `yarn dev` or `npm run dev`

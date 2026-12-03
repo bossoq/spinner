@@ -7,16 +7,16 @@
     names,
     nameChange,
     winnerEntries
-  } from '$lib/store'
-  import { clickOutside } from '$lib/clickOutside'
-  import { handleWheelModalClass } from '$lib/handleModal'
+  } from '#lib/store.ts'
+  import { clickOutside } from '#lib/clickOutside.ts'
+  import { handleWheelModalClass } from '#lib/handleModal.ts'
 
-  $: isEdit = false
-  $: isValidName = true
-  $: isValidNameLength = true
-  let newName = ''
-  let rawEntries = $entries.join('\n')
-  let currentMenu = 'entries'
+  let isEdit = $state(false)
+  let isValidName = $state(true)
+  let isValidNameLength = $state(true)
+  let newName = $state('')
+  let rawEntries = $state($entries.join('\n'))
+  let currentMenu = $state('entries')
   const baseMenuClass = 'cursor-pointer inline-block p-2 rounded-t-lg '
   const activeMenuClass =
     baseMenuClass + 'active text-white bg-teal-800 dark:bg-teal-200 dark:text-black'
@@ -26,11 +26,7 @@
   const handleEntries = () => {
     entries.set(rawEntries.split('\n').filter((e) => e.length > 0))
   }
-  const handleMenuChange = (
-    e: MouseEvent & {
-      currentTarget: EventTarget & HTMLParagraphElement
-    }
-  ) => {
+  const handleMenuChange = (e: MouseEvent & { currentTarget: HTMLButtonElement }) => {
     currentMenu = e.currentTarget.id
   }
   const handleClearWinner = () => {
@@ -48,18 +44,11 @@
     isEdit = true
   }
   const checkName = () => {
-    if (newName.length === 0) {
-      isValidNameLength = false
-    } else {
-      isValidNameLength = true
-    }
-    if ($names.includes(newName) && newName !== $lastSelected) {
-      isValidName = false
-    } else {
-      isValidName = true
-    }
+    isValidNameLength = newName.length > 0
+    isValidName = !($names.includes(newName) && newName !== $lastSelected)
   }
-  const handleSubmitEdit = () => {
+  const handleSubmitEdit = (e?: Event) => {
+    e?.preventDefault()
     if (!isValidNameLength || !isValidName) return
     if (newName === $lastSelected) {
       isEdit = false
@@ -86,45 +75,48 @@
   <div
     class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0"
   >
-    <div class="fixed inset-0 bg-gray-500 bg-opacity-75" aria-hidden="true">
-      <span class="hidden sm:inline-block sm:align-middle h-1/2 sm:h-screen" aria-hidden="true"
-        >&#8203;</span
-      >
+    <div class="fixed inset-0 bg-gray-500/75">
+      <span class="hidden sm:inline-block sm:align-middle h-1/2 sm:h-screen" aria-hidden="true">
+        &#8203;
+      </span>
       <div
-        class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full"
-        use:clickOutside
-        on:click_outside={(e) => handleWheelModalClass(e, $wheelModalViewed, true)}
+        class="relative inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full"
+        use:clickOutside={(e: MouseEvent) => handleWheelModalClass(e, $wheelModalViewed, true)}
       >
-        <p
-          class="absolute my-2 mx-3 sm:my-3 sm:mx-4 right-0 top-0 cursor-pointer text-black dark:text-white"
-          on:click={(e) => handleWheelModalClass(e, $wheelModalViewed)}
+        <button
+          type="button"
+          aria-label="Close"
+          class="absolute my-2 mx-3 sm:my-3 sm:mx-4 right-0 top-0 text-black dark:text-white"
+          onclick={(e: MouseEvent) => handleWheelModalClass(e, $wheelModalViewed)}
         >
           x
-        </p>
+        </button>
         <div class="bg-white px-4 pt-2 pb-4 sm:pt-5 sm:p-6 sm:pb-4 dark:bg-slate-800">
           <div class="mt-3 sm:mt-0 sm:mx-4">
             <ul
               class="flex flex-wrap text-base font-medium text-center text-gray-900 dark:text-white"
             >
               <li class="mr-1">
-                <p
+                <button
+                  type="button"
                   id="entries"
-                  aria-current="page"
+                  aria-current={currentMenu === 'entries' ? 'page' : undefined}
                   class={currentMenu === 'entries' ? activeMenuClass : inactiveMenuClass}
-                  on:click={handleMenuChange}
+                  onclick={handleMenuChange}
                 >
                   Entries
-                </p>
+                </button>
               </li>
               <li class="mr-1">
-                <p
+                <button
+                  type="button"
                   id="results"
-                  aria-current="page"
+                  aria-current={currentMenu === 'results' ? 'page' : undefined}
                   class={currentMenu === 'results' ? activeMenuClass : inactiveMenuClass}
-                  on:click={handleMenuChange}
+                  onclick={handleMenuChange}
                 >
                   Results
-                </p>
+                </button>
               </li>
             </ul>
             <hr />
@@ -132,20 +124,22 @@
               {#if currentMenu === 'entries'}
                 <div class="flex flex-row gap-3 justify-center">
                   {#if isEdit}
-                    <form class="flex flex-grow" on:submit|preventDefault={handleSubmitEdit}>
+                    <form class="flex flex-grow" onsubmit={handleSubmitEdit}>
                       <input
-                        class="flex-grow rounded-2xl px-2"
+                        class="grow rounded-2xl px-2"
+                        aria-label="List name"
                         bind:value={newName}
-                        on:input={checkName}
+                        oninput={checkName}
                       />
                     </form>
                   {:else}
                     <select
-                      class="flex-grow rounded-2xl text-center"
+                      class="grow rounded-2xl text-center"
+                      aria-label="Entry list"
                       bind:value={$lastSelected}
-                      on:change={handleListChange}
+                      onchange={handleListChange}
                     >
-                      {#each $names as datasetName}
+                      {#each $names as datasetName (datasetName)}
                         <option value={datasetName}>{datasetName}</option>
                       {/each}
                     </select>
@@ -154,21 +148,29 @@
                     <button
                       class="w-fit bg-blue-500 hover:bg-blue-700 disabled:bg-gray-700 text-sm sm:text-base text-white font-medium py-2 px-4 mb-2 rounded-full"
                       disabled={!isValidNameLength || !isValidName}
-                      on:click={handleSubmitEdit}>Done</button
+                      onclick={handleSubmitEdit}
                     >
+                      Done
+                    </button>
                   {:else}
                     <button
                       class="w-fit bg-emerald-500 hover:bg-emerald-700 text-sm sm:text-base text-white font-medium py-2 px-4 mb-2 rounded-full"
-                      on:click={handleAddList}>Add</button
+                      onclick={handleAddList}
                     >
+                      Add
+                    </button>
                     <button
                       class="w-fit bg-blue-500 hover:bg-blue-700 text-sm sm:text-base text-white font-medium py-2 px-4 mb-2 rounded-full"
-                      on:click={handleEditList}>Edit</button
+                      onclick={handleEditList}
                     >
+                      Edit
+                    </button>
                     <button
                       class="w-fit bg-red-500 hover:bg-red-700 text-sm sm:text-base text-white font-medium py-2 px-4 mb-2 rounded-full"
-                      on:click={handleDeleteList}>Delete</button
+                      onclick={handleDeleteList}
                     >
+                      Delete
+                    </button>
                   {/if}
                 </div>
                 {#if isEdit && (!isValidNameLength || !isValidName)}
@@ -183,23 +185,22 @@
                   class="w-full border-2 border-gray-200 dark:border-gray-800 dark:bg-black dark:text-white rounded-lg p-2"
                   placeholder="Enter your entries here"
                   bind:value={rawEntries}
-                  on:input={handleEntries}
-                />
+                  oninput={handleEntries}></textarea>
               {/if}
               {#if currentMenu === 'results'}
                 <button
                   class="w-fit bg-red-500 hover:bg-red-700 text-sm sm:text-base text-white font-medium py-2 px-4 mb-2 rounded-full"
-                  on:click={handleClearWinner}>Clear the list</button
+                  onclick={handleClearWinner}
                 >
+                  Clear the list
+                </button>
                 <textarea
                   cols="30"
                   rows="10"
                   class="w-full border-2 disabled:bg-white disabled:dark:bg-black disabled:dark:text-white border-gray-200 dark:border-gray-800 rounded-lg p-2"
                   placeholder="Winner history shows here"
                   value={$winnerEntries.join('\n')}
-                  on:input={handleEntries}
-                  disabled
-                />
+                  disabled></textarea>
               {/if}
             </div>
           </div>
