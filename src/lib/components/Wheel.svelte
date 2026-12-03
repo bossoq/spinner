@@ -1,15 +1,18 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte'
   import { fade } from 'svelte/transition'
   import { entries, winnerEntries } from '#lib/store.ts'
-  let timerHandle: ReturnType<typeof setInterval> | null = null
+
+  let frameHandle: number | null = null
   let spinStart = 0
+  let lastFrame = 0
   let angleCurrent = $state(0)
-  let angleDelta = 0
   let isStart = $state(false)
   let isFinished = $state(false)
   let currentSegment = $state('')
-  const maxSpeed = $derived(($entries.length * 9) / (Math.random() * 10 + 20))
-  const timerDelay = $derived($entries.length)
+  let winnerIndex = -1
+  // Peak speed in degrees per millisecond, re-rolled on every spin
+  let maxSpeed = 0
   const upTime = $derived(Math.min($entries.length * 100, 10 * 100))
   const downTime = $derived(Math.min($entries.length * 1000, 10 * 1000))
 
@@ -31,51 +34,65 @@
   )
   const textRotate = $derived(90 - 180 / $entries.length)
 
+  const stopAnimation = () => {
+    if (frameHandle !== null) cancelAnimationFrame(frameHandle)
+    frameHandle = null
+  }
+
   const spin = () => {
-    if (timerHandle) return
+    if (frameHandle !== null || $entries.length === 0) return
     isStart = true
     isFinished = false
-    spinStart = new Date().getTime()
+    maxSpeed = 9 / (Math.random() * 10 + 20)
+    spinStart = lastFrame = performance.now()
     angleCurrent = Math.random() * 360
-    timerHandle = setInterval(onTimerTick, timerDelay)
+    frameHandle = requestAnimationFrame(onFrame)
   }
-  const onTimerTick = () => {
-    const duration = new Date().getTime() - spinStart
-    let progress: number
+
+  const onFrame = (now: number) => {
+    const duration = now - spinStart
+    // Cap the step so a backgrounded tab doesn't jump the wheel in one go
+    const elapsed = Math.min(now - lastFrame, 100)
+    lastFrame = now
+    let speed: number
     let finished = false
     if (duration < upTime) {
-      progress = duration / upTime
-      angleDelta = maxSpeed * Math.sin((progress * Math.PI) / 2)
+      speed = maxSpeed * Math.sin(((duration / upTime) * Math.PI) / 2)
     } else {
-      progress = duration / downTime
-      angleDelta = maxSpeed * Math.sin(((progress + 1) * Math.PI) / 2)
+      const progress = duration / downTime
+      speed = maxSpeed * Math.sin(((progress + 1) * Math.PI) / 2)
       if (progress >= 1) finished = true
     }
 
-    angleCurrent += angleDelta
-    while (angleCurrent >= 360) angleCurrent -= 360
-    if (finished) {
-      isFinished = true
-      currentSegment = $entries[Math.floor(((450 - angleCurrent) % 360) / (360 / $entries.length))]
-      winnerEntries.set([currentSegment, ...$winnerEntries])
-      if (timerHandle) clearInterval(timerHandle)
-      timerHandle = null
-      angleDelta = 0
+    angleCurrent = (angleCurrent + Math.max(speed, 0) * elapsed) % 360
+    if (!finished) {
+      frameHandle = requestAnimationFrame(onFrame)
+      return
     }
+    frameHandle = null
+    if ($entries.length === 0) {
+      handleClose()
+      return
+    }
+    winnerIndex = Math.floor(((450 - angleCurrent) % 360) / (360 / $entries.length))
+    currentSegment = $entries[winnerIndex]
+    isFinished = true
+    winnerEntries.set([currentSegment, ...$winnerEntries])
   }
+
   const handleClose = () => {
+    stopAnimation()
     isStart = false
     isFinished = false
-    if (timerHandle) {
-      clearInterval(timerHandle)
-      timerHandle = null
-    }
     angleCurrent = 0
   }
+
   const handleRemove = () => {
-    entries.set($entries.filter((_, index) => index !== $entries.indexOf(currentSegment)))
+    entries.set($entries.filter((_, index) => index !== winnerIndex))
     handleClose()
   }
+
+  onDestroy(stopAnimation)
 </script>
 
 <div
@@ -86,6 +103,7 @@
     role="button"
     tabindex="0"
     aria-label="Spin the wheel"
+    aria-disabled={$entries.length === 0}
     onclick={spin}
     onkeydown={(e) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -112,6 +130,13 @@
     style="transform: rotate({angleCurrent}deg);"
     onclick={spin}
   >
+    {#if $entries.length === 0}
+      <div
+        class="w-full h-full rounded-full absolute bg-slate-300 dark:bg-slate-700 flex items-center justify-center p-12 text-center text-slate-700 dark:text-slate-200 text-lg lg:text-xl xl:text-2xl select-none"
+      >
+        This list is empty. Add entries in ⚙️ Options.
+      </div>
+    {/if}
     {#each $entries as segment, idx (idx)}
       <div
         class="w-[18rem] md:w-[24rem] lg:w-[28rem] xl:w-[32rem] 2xl:w-[48rem] aspect-square {colors[

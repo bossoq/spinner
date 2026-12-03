@@ -24,7 +24,12 @@
     baseMenuClass + 'hover:text-white hover:bg-gray-900 dark:hover:bg-gray-50 dark:hover:text-black'
 
   const handleEntries = () => {
-    entries.set(rawEntries.split('\n').filter((e) => e.length > 0))
+    entries.set(
+      rawEntries
+        .split('\n')
+        .map((e) => e.trim())
+        .filter((e) => e.length > 0)
+    )
   }
   const handleMenuChange = (e: MouseEvent & { currentTarget: HTMLButtonElement }) => {
     currentMenu = e.currentTarget.id
@@ -36,7 +41,9 @@
     rawEntries = $entries.join('\n')
   }
   const handleAddList = () => {
-    names.set([...$names, `Set ${$names.length + 1}`])
+    let n = $names.length + 1
+    while ($names.includes(`Set ${n}`)) n++
+    names.set([...$names, `Set ${n}`])
     handleListChange()
   }
   const handleEditList = () => {
@@ -44,18 +51,21 @@
     isEdit = true
   }
   const checkName = () => {
-    isValidNameLength = newName.length > 0
-    isValidName = !($names.includes(newName) && newName !== $lastSelected)
+    const name = newName.trim()
+    isValidNameLength = name.length > 0
+    isValidName = !($names.includes(name) && name !== $lastSelected)
   }
   const handleSubmitEdit = (e?: Event) => {
     e?.preventDefault()
+    checkName()
     if (!isValidNameLength || !isValidName) return
-    if (newName === $lastSelected) {
+    const name = newName.trim()
+    if (name === $lastSelected) {
       isEdit = false
       newName = ''
       return
     }
-    nameChange.set([$lastSelected, newName])
+    nameChange.set([$lastSelected, name])
     isEdit = false
     newName = ''
   }

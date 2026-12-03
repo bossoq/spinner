@@ -4,3 +4,4 @@ yarn.lock
 build/
 .svelte-kit/
 static/
+.vercel/
